@@ -100,6 +100,12 @@ public object Secp256k1Jni : Secp256k1 {
         return Secp256k1CFunctions.secp256k1_ecdh(Secp256k1Context.getContext(), privkey, pubkey)
     }
 
+    override fun ecdhRaw(privkey: ByteArray, pubkey: ByteArray): ByteArray {
+        require(privkey.size == 32) { "private key must be 32 bytes" }
+        require(pubkey.size == 33 || pubkey.size == 65) { "public key must be 33 or 65 bytes" }
+        return Secp256k1CFunctions.secp256k1_ecdh_raw(Secp256k1Context.getContext(), privkey, pubkey)
+    }
+
     override fun ecdsaRecover(sig: ByteArray, message: ByteArray, recid: Int): ByteArray {
         require(sig.size == 64) { "signature must be 64 bytes" }
         require(message.size == 32) { "message must be 32 bytes" }
