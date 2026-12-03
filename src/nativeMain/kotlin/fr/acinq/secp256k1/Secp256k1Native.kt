@@ -21,6 +21,13 @@ private fun ByteArray.checkMusigMagic(magic: ByteArray, name: String) {
 private fun illegalArgumentCallback(message: CPointer<ByteVar>?, data: COpaquePointer?) {
 }
 
+/** secp256k1_ecdh hash function that returns the x coordinate of the shared point, unhashed. */
+@OptIn(ExperimentalForeignApi::class)
+private fun ecdhHashFunctionRaw(output: CPointer<UByteVar>?, x32: CPointer<UByteVar>?, y32: CPointer<UByteVar>?, data: COpaquePointer?): Int {
+    memcpy(output, x32, 32u)
+    return 1
+}
+
 @OptIn(ExperimentalUnsignedTypes::class, ExperimentalForeignApi::class)
 public object Secp256k1Native : Secp256k1 {
 
@@ -248,6 +255,18 @@ public object Secp256k1Native : Secp256k1 {
             val nPrivkey = toNat(privkey)
             val output = allocArray<UByteVar>(32)
             secp256k1_ecdh(ctx, output, nPubkey.ptr, nPrivkey, null, null).requireSuccess("secp256k1_ecdh() failed")
+            return output.readBytes(32)
+        }
+    }
+
+    public override fun ecdhRaw(privkey: ByteArray, pubkey: ByteArray): ByteArray {
+        require(privkey.size == 32)
+        require(pubkey.size == 33 || pubkey.size == 65)
+        memScoped {
+            val nPubkey = allocPublicKey(pubkey)
+            val nPrivkey = toNat(privkey)
+            val output = allocArray<UByteVar>(32)
+            secp256k1_ecdh(ctx, output, nPubkey.ptr, nPrivkey, staticCFunction(::ecdhHashFunctionRaw), null).requireSuccess("secp256k1_ecdh() failed")
             return output.readBytes(32)
         }
     }

@@ -386,6 +386,37 @@ class Secp256k1Test {
     }
 
     @Test
+    fun createEcdhRawSecret() {
+        // Same keys as createEcdhSecret: sha256(0x02 || x) is the secret ecdh returns there.
+        val priv = Hex.decode("67E56582298859DDAE725F972992A07C6C4FB9F62A8FFF58CE3CA926A1063530".lowercase())
+        val pub = Hex.decode("040A629506E1B65CD9D2E0BA9C75DF9C4FED0DB16DC9625ED14397F0AFC836FAE595DC53F8B0EFE61E703075BD9B143BAC75EC0E19F82A2208CAEB32BE53414C40".lowercase())
+        val x = Secp256k1.ecdhRaw(priv, pub)
+        assertEquals(
+            "6172CA8F63CDD8FFA7AEB2671B3DDDD6BD2A1006FA109247C1FCF7642BAF99BA",
+            Hex.encode(x).uppercase(),
+        )
+        // NIP-44 v2 test vector: get_conversation_key[0] of nip44.vectors.json, where conversation_key = HMAC-SHA256("nip44-v2", x).
+        val sec1 = Hex.decode("315e59ff51cb9209768cf7da80791ddcaae56ac9775eb25b6dee1234bc5d2268")
+        val pub2 = Hex.decode("02c2f9d9948dc8c7c38321e4b85c8558872eafa0641cd269db76848a6073e69133")
+        assertEquals("5ad01c0fc57ed5f92a0518b6440ca876eb1f247ddbb237ba1caaabbf4cebbdce", Hex.encode(Secp256k1.ecdhRaw(sec1, pub2)))
+        assertFailsWith<Secp256k1Exception> { Secp256k1.ecdhRaw(ByteArray(32), pub) }
+        assertFails { Secp256k1.ecdhRaw(ByteArray(31), pub) }
+    }
+
+    @Test
+    fun fuzzEcdhRaw() {
+        repeat(200) {
+            val priv1 = randomBytes(32)
+            val priv2 = randomBytes(32)
+            val pub1 = Secp256k1.pubkeyCreate(priv1)
+            val pub2 = Secp256k1.pubkeyCreate(priv2)
+            val x = Secp256k1.ecdhRaw(priv1, pub2)
+            assertContentEquals(x, Secp256k1.ecdhRaw(priv2, pub1))
+            assertContentEquals(x, Secp256k1.pubKeyTweakMul(pub2, priv1).copyOfRange(1, 33))
+        }
+    }
+
+    @Test
     fun recoverPublicKeyFromEcdsaSignature() {
         val message = Hex.decode("CF80CD8AED482D5D1527D7DC72FCEFF84E6326592848447D2DC0B0E87DFC9A90".lowercase()) //sha256hash of "testing"
         val priv = Hex.decode("67E56582298859DDAE725F972992A07C6C4FB9F62A8FFF58CE3CA926A1063530".lowercase())

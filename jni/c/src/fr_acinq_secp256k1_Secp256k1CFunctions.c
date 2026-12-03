@@ -536,6 +536,37 @@ JNIEXPORT jbyteArray JNICALL Java_fr_acinq_secp256k1_Secp256k1CFunctions_secp256
     return copy_bytes_to_java(penv, output, 32);
 }
 
+/* secp256k1_ecdh hash function that returns the x coordinate of the shared point, unhashed. */
+static int ecdh_hash_function_rawx(unsigned char* output, const unsigned char* x32, const unsigned char* y32, void* data)
+{
+    (void)y32;
+    (void)data;
+    memcpy(output, x32, 32);
+    return 1;
+}
+
+/*
+ * Class:     fr_acinq_secp256k1_Secp256k1CFunctions
+ * Method:    secp256k1_ecdh_raw
+ * Signature: (J[B[B)[B
+ */
+JNIEXPORT jbyteArray JNICALL Java_fr_acinq_secp256k1_Secp256k1CFunctions_secp256k1_1ecdh_1raw(JNIEnv* penv, jclass clazz, jlong jctx, jbyteArray jseckey, jbyteArray jpubkey)
+{
+    const secp256k1_context* ctx = (const secp256k1_context*)jctx;
+    unsigned char seckeyBytes[32], output[32];
+    secp256k1_pubkey pubkey;
+    int result;
+
+    CHECKRESULT(ctx == NULL, "secp256k1 context cannot be null");
+    if (!get_bytes32(penv, jseckey, seckeyBytes, "secret key")) return NULL;
+    if (!get_pubkey(penv, ctx, jpubkey, &pubkey)) return NULL;
+
+    result = secp256k1_ecdh(ctx, output, &pubkey, seckeyBytes, ecdh_hash_function_rawx, NULL);
+    CHECKRESULT(!result, "secp256k1_ecdh failed");
+
+    return copy_bytes_to_java(penv, output, 32);
+}
+
 /*
  * Class:     fr_acinq_bitcoin_Secp256k1Bindings
  * Method:    secp256k1_ecdsa_recover

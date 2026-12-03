@@ -127,6 +127,14 @@ public interface Secp256k1 {
     public fun ecdh(privkey: ByteArray, pubkey: ByteArray): ByteArray
 
     /**
+     * Compute an elliptic curve Diffie-Hellman shared point and return its x coordinate (32 bytes), unhashed.
+     * **Warning:** the result is not a uniformly random secret and must not be used directly as a key.
+     * Derive keys from it with a KDF (e.g. HKDF, as NIP-44 does).
+     * The parity of y is discarded, so [ecdh] cannot be recomputed from this value alone.
+     */
+    public fun ecdhRaw(privkey: ByteArray, pubkey: ByteArray): ByteArray
+
+    /**
      * Recover a public key from an ECDSA signature.
      *
      * @param sig ecdsa compact signature (64 bytes).
