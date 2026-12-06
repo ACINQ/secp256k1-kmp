@@ -72,11 +72,15 @@ Along this library, you **must** specify which JNI native library to use in your
     * `fr.acinq.secp256k1:secp256k1-kmp-jni-jvm-mingw` for Windows
 * **For Android**, you must add the `fr.acinq.secp256k1:secp256k1-kmp-jni-android` dependency
 
-If you are using the JVM on an OS for which we don't provide JNI bindings (32 bits OS for example), you can use your own library native library by
-adding the `fr.acinq.secp256k1:secp256k1-kmp-jni-jvm` dependency and specifying its path with `-Dfr.acinq.secp256k1.lib.path` and optionally its name with `-Dfr.acinq.secp256k1.lib.name`
-(if unspecified bitcoink use the standard name for your OS i.e. libsecp256k1.so on Linux, secp256k1.dll on Windows, ...).
+If you are using the JVM on an OS for which we don't provide JNI bindings (32 bits OS for example), you can use your own native library, without adding any JNI dependency,
+by specifying its path with `-Dfr.acinq.secp256k1.lib.path` and optionally its name with `-Dfr.acinq.secp256k1.lib.name`
+(if unspecified we use the standard name for your OS i.e. libsecp256k1-jni.so on Linux, secp256k1-jni.dll on Windows, ...).
 
-To compile your own JNI bindings, have a look add the `native/build.sh` and `jni/build.sh` scripts.
+To compile your own JNI bindings, have a look at the `native/build.sh` and `jni/jvm/build.sh` scripts.
+
+The JNI bindings and the JVM loader are part of the `fr.acinq.secp256k1:secp256k1-kmp` library (`secp256k1-kmp-jvm` artifact).
+They used to be published as `fr.acinq.secp256k1:secp256k1-kmp-jni-common` and `fr.acinq.secp256k1:secp256k1-kmp-jni-jvm-extract`, which are not published anymore:
+if you depended on them directly, remove them from your dependencies and make sure that no older version is still pulled by another dependency, as they contain the same classes.
 
 You can also specify the temporary directory where the library will be extracted with `-Djava.io.tmpdir` or `-Dfr.acinq.secp256k1.tmpdir`
 (if you want to use a different directory from `-Djava.io.tmpdir`).
@@ -128,6 +132,8 @@ If you want to skip building Android artefacts create a `local.properties` file 
 skip.android=true
 ```
 
+You can also pass it on the command line with `-Pskip.android=true`.
+
 ## Contributing to and extending the library
 
 secp256k1-kmp follows 2 simples rules:
@@ -139,9 +145,9 @@ secp256k1-kmp follows 2 simples rules:
 
 To extend this library and support methods that have been added to specific versions of [secp256k1](https://github.com/bitcoin-core/secp256k1) you have to:
 - add new methods to the Secp256k1 interface src/commonMain/kotlin/fr/acinq/secp256k1/Secp256k1.kt (please follow rule #1 above and try and match secp256k1's interface as much as possible)
-- implement these new methods in jni/src/main/kotlin/fr/acinq/secp256k1/Secp256k1Jni.kt (JNI implementation) and src/nativeMain/kotlin/fr/acinq/secp256k1/Secp256k1Native.kt (native linux/ios/... implementation)
-- update the JNI interface src/main/java/fr/acinq/secp256k1/Secp256k1CFunctions.java (NativeSecp256k1 calls Secp256k1CFunctions)
-- generate a new JNI header file jni/c/headers/java/fr_acinq_secp256k1_Secp256k1CFunctions.h with `javac -h jni/c/headers/java jni/src/main/java/fr/acinq/secp256k1/Secp256k1CFunctions.java`
+- implement these new methods in src/jvmMain/kotlin/fr/acinq/secp256k1/Secp256k1Jni.kt (JNI implementation) and src/nativeMain/kotlin/fr/acinq/secp256k1/Secp256k1Native.kt (native linux/ios/... implementation)
+- update the JNI interface src/jvmMain/java/fr/acinq/secp256k1/Secp256k1CFunctions.java (NativeSecp256k1 calls Secp256k1CFunctions)
+- generate a new JNI header file with `./gradlew generateHeaders` and copy `build/generated/jni/fr_acinq_secp256k1_Secp256k1CFunctions.h` to jni/c/headers/java/
 - implement the new methods in jni/c/src/fr_acinq_secp256k1_Secp256k1CFunctions.c
 
 You may also need to modify build files if you need to compile [secp256k1](https://github.com/bitcoin-core/secp256k1) with custom options

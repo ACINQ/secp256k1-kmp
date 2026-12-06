@@ -7,15 +7,14 @@ import org.jetbrains.kotlin.gradle.targets.native.tasks.KotlinNativeSimulatorTes
 
 plugins {
     kotlin("multiplatform")
-    if (System.getProperty("includeAndroid")?.toBoolean() == true) {
-        id("com.android.library")
-    }
 }
-val includeAndroid = System.getProperty("includeAndroid")?.toBoolean() ?: true
+
+val includeAndroid = findProject(":jni:android") != null
+if (includeAndroid) {
+    apply(plugin = "com.android.library")
+}
 
 kotlin {
-    explicitApi()
-
     if (includeAndroid) {
         androidTarget {
             compilerOptions {
@@ -38,9 +37,6 @@ kotlin {
         compilations["main"].dependencies {
             implementation(project(":jni:jvm:all"))
         }
-        compilations["test"].dependencies {
-            implementation(kotlin("test-junit"))
-        }
     }
 
     applyDefaultHierarchyTemplate()
@@ -53,10 +49,9 @@ kotlin {
         }
         val commonTest by getting {
             dependencies {
-                implementation(kotlin("test-common"))
-                implementation(kotlin("test-annotations-common"))
-                implementation("org.jetbrains.kotlinx:kotlinx-io-core:0.9.0")
-                implementation("org.jetbrains.kotlinx:kotlinx-serialization-json:1.10.0")
+                implementation(kotlin("test"))
+                implementation(libs.kotlinx.io.core)
+                implementation(libs.kotlinx.serialization.json)
             }
         }
         if (includeAndroid) {
@@ -68,8 +63,8 @@ kotlin {
             val androidInstrumentedTest by getting {
                 dependencies {
                     implementation(kotlin("test-junit"))
-                    implementation("androidx.test.ext:junit:1.3.0")
-                    implementation("androidx.test.espresso:espresso-core:3.7.0")
+                    implementation(libs.androidx.test.junit)
+                    implementation(libs.androidx.test.espresso)
                 }
             }
         }
@@ -87,8 +82,8 @@ if (includeAndroid) {
         namespace = "fr.acinq.secp256k1.tests"
 
         defaultConfig {
-            compileSdk = 31
-            minSdk = 21
+            compileSdk = libs.versions.android.compile.sdk.get().toInt()
+            minSdk = libs.versions.android.min.sdk.get().toInt()
             testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
         }
 
@@ -108,24 +103,24 @@ if (includeAndroid) {
     }
 }
 
-afterEvaluate {
-    tasks.withType<AbstractTestTask> {
-        testLogging {
-            events("passed", "skipped", "failed", "standard_out", "standard_error")
-            showExceptions = true
-            showStackTraces = true
-        }
-    }
+val testResources = projectDir.resolve("src/commonTest/resources")
 
-    tasks.withType<KotlinJvmTest> {
-        environment("TEST_RESOURCES_PATH", projectDir.resolve("src/commonTest/resources"))
+tasks.withType<AbstractTestTask>().configureEach {
+    testLogging {
+        events("passed", "skipped", "failed", "standard_out", "standard_error")
+        showExceptions = true
+        showStackTraces = true
     }
+}
 
-    tasks.withType<KotlinNativeHostTest> {
-        environment("TEST_RESOURCES_PATH", projectDir.resolve("src/commonTest/resources"))
-    }
+tasks.withType<KotlinJvmTest>().configureEach {
+    environment("TEST_RESOURCES_PATH", testResources)
+}
 
-    tasks.withType<KotlinNativeSimulatorTest> {
-        environment("SIMCTL_CHILD_TEST_RESOURCES_PATH", projectDir.resolve("src/commonTest/resources"))
-    }
+tasks.withType<KotlinNativeHostTest>().configureEach {
+    environment("TEST_RESOURCES_PATH", testResources)
+}
+
+tasks.withType<KotlinNativeSimulatorTest>().configureEach {
+    environment("SIMCTL_CHILD_TEST_RESOURCES_PATH", testResources)
 }

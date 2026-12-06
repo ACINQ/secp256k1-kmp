@@ -3,7 +3,7 @@ set -e
 
 [[ -z "$CMAKE_DEFAULT_OPTS" ]] && echo "Please set the CMAKE_DEFAULT_OPTS variable" && exit 1
 
-rm -rf buid_ios build_iosSimulator
+rm -rf build_ios build_iosSimulator
 cd secp256k1
 cmake -B ../build_ios -G Xcode -DCMAKE_INSTALL_PREFIX=../build_ios -DCMAKE_TOOLCHAIN_FILE=../ios.toolchain.cmake -DPLATFORM=OS64COMBINED ${CMAKE_DEFAULT_OPTS}
 cmake --build ../build_ios --config Release

@@ -42,7 +42,7 @@ MVN_USER=$MVNUSER MVN_PASS=$MVNPASS mvn deploy:deploy-file -DrepositoryId=centra
   -Djavadoc=$ARTIFACT_ID_BASE-$VERSION-javadoc.jar
 popd
 pushd .
-for i in iosarm64 iossimulatorarm64 iosx64 macosarm64 macosx64 jni-android jni-common jni-jvm-darwin jni-jvm-extract jni-jvm-linux jni-jvm-mingw jni-jvm jvm linuxarm64 linuxx64; do
+for i in iosarm64 iossimulatorarm64 iosx64 macosarm64 macosx64 jni-android jni-jvm-darwin jni-jvm-linux jni-jvm-mingw jni-jvm jvm linuxarm64 linuxx64; do
   cd fr/acinq/secp256k1/secp256k1-kmp-$i/$VERSION
 
   case $i in

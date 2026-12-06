@@ -2,30 +2,22 @@ pluginManagement {
     repositories {
         google()
         gradlePluginPortal()
-    }
-    resolutionStrategy {
-        eachPlugin {
-            if (requested.id.namespace == "com.android" || requested.id.name == "kotlin-android-extensions") {
-                useModule("com.android.tools.build:gradle:8.13.2")
-            }
-        }
+        mavenCentral()
     }
 }
 rootProject.name = "secp256k1-kmp"
 
-// We use a property defined in `local.properties` to know whether we should build the android application or not.
-// For example, iOS developers may want to skip that most of the time.
-val skipAndroid = File("$rootDir/local.properties").takeIf { it.exists() }
-    ?.inputStream()?.use { java.util.Properties().apply { load(it) } }
-    ?.run { getProperty("skip.android", "false")?.toBoolean() }
+// Android artifacts can be skipped (iOS developers may want to skip them most of the time) by adding `skip.android=true`
+// to `local.properties`, or by passing `-Pskip.android=true` to gradle.
+// Other build files check whether the `:jni:android` project is included to know if android is enabled.
+val skipAndroid = providers.gradleProperty("skip.android").orNull?.toBoolean()
+    ?: File(rootDir, "local.properties").takeIf { it.exists() }
+        ?.inputStream()?.use { java.util.Properties().apply { load(it) } }
+        ?.getProperty("skip.android")?.toBoolean()
     ?: false
-
-// Use system properties to inject the property in other gradle build files.
-System.setProperty("includeAndroid", (!skipAndroid).toString())
 
 include(
     ":native",
-    ":jni",
     ":jni:jvm",
     ":jni:jvm:darwin",
     ":jni:jvm:linux",
@@ -35,8 +27,8 @@ include(
 )
 
 if (!skipAndroid) {
-    print("building android library")
+    println("building android library")
     include(":jni:android")
 } else {
-    print("skipping android build")
+    println("skipping android build")
 }
