@@ -120,7 +120,7 @@ jobs:
           emulator-options: -no-snapshot-save -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim -camera-back none
           ndk: ${{ env.ANDROID_NDK_VERSION }}
           cmake: 3.31.5
-          script: ./gradlew connectedCheck
+          script: ./gradlew connectedAndroidTest
       - name: Publish Linux
         if: inputs.channel != '' && matrix.os == 'ubuntu-latest'
         shell: bash

@@ -1,18 +1,12 @@
-import org.jetbrains.kotlin.gradle.dsl.JvmTarget
-
 plugins {
     id("com.android.library")
-    kotlin("android")
     id("org.jetbrains.dokka")
     `maven-publish`
 }
 
+// Kotlin is built into AGP: the JVM target is compileOptions.targetCompatibility.
 kotlin {
     explicitApi()
-    compilerOptions {
-        jvmTarget.set(JvmTarget.JVM_1_8)
-        // Setting freeCompilerArgs.add("-Xjdk-release=1.8" is not needed here because android builds are different from jvm builds
-    }
 }
 
 dependencies {
@@ -27,6 +21,10 @@ android {
         minSdk = libs.versions.android.min.sdk.get().toInt()
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
         consumerProguardFiles("consumer-rules.pro")
+        // Since AGP 9, this defaults to compileSdk, which would force applications that use this library to compile against the same SDK.
+        aarMetadata {
+            minCompileSdk = minSdk
+        }
     }
 
     compileOptions {

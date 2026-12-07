@@ -1,4 +1,4 @@
-import com.android.build.gradle.LibraryExtension
+import com.android.build.api.variant.LibraryAndroidComponentsExtension
 import org.gradle.internal.os.OperatingSystem
 
 val includeAndroid = findProject(":jni:android") != null
@@ -58,6 +58,8 @@ tasks.register<Exec>("buildSecp256k1Ios") {
 
 if (includeAndroid) {
     val androidArchs = listOf("x86_64", "x86", "arm64-v8a", "armeabi-v7a")
+    // The NDK configured in :jni:android, which builds the JNI library with the libsecp256k1 builds below.
+    val ndkDirectory = project(":jni:android").extensions.getByType<LibraryAndroidComponentsExtension>().sdkComponents.ndkDirectory
 
     val buildSecp256k1AndroidArchs = androidArchs.map { arch ->
         tasks.register<Exec>("buildSecp256k1Android$arch") {
@@ -69,8 +71,8 @@ if (includeAndroid) {
             workingDir = projectDir
 
             environment("ARCH", arch)
-            environment("ANDROID_NDK", (project(":jni:android").extensions["android"] as LibraryExtension).ndkDirectory)
             environment("CMAKE_DEFAULT_OPTS", CMAKE_DEFAULT_OPTS)
+            doFirst { environment("ANDROID_NDK", ndkDirectory.get().asFile) }
             commandLine(bash, "build-android.sh")
         }
     }
@@ -83,7 +85,7 @@ if (includeAndroid) {
     buildSecp256k1 { dependsOn("buildSecp256k1Android") }
 }
 
-val clean by tasks.registering(Delete::class) {
+tasks.register<Delete>("clean") {
     group = "build"
     delete(projectDir.resolve("build"))
 }

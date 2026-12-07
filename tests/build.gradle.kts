@@ -1,6 +1,5 @@
-import org.jetbrains.kotlin.gradle.ExperimentalKotlinGradlePluginApi
+import com.android.build.api.dsl.KotlinMultiplatformAndroidLibraryTarget
 import org.jetbrains.kotlin.gradle.dsl.JvmTarget
-import org.jetbrains.kotlin.gradle.plugin.KotlinSourceSetTree
 import org.jetbrains.kotlin.gradle.targets.jvm.tasks.KotlinJvmTest
 import org.jetbrains.kotlin.gradle.targets.native.tasks.KotlinNativeHostTest
 import org.jetbrains.kotlin.gradle.targets.native.tasks.KotlinNativeSimulatorTest
@@ -11,19 +10,22 @@ plugins {
 
 val includeAndroid = findProject(":jni:android") != null
 if (includeAndroid) {
-    apply(plugin = "com.android.library")
+    apply(plugin = "com.android.kotlin.multiplatform.library")
 }
 
 kotlin {
     if (includeAndroid) {
-        androidTarget {
+        // The android plugin is applied conditionally, so there is no type-safe accessor for kotlin { android { } }.
+        (this as ExtensionAware).extensions.configure<KotlinMultiplatformAndroidLibraryTarget>("android") {
+            namespace = "fr.acinq.secp256k1.tests"
+            compileSdk = libs.versions.android.compile.sdk.get().toInt()
+            minSdk = libs.versions.android.min.sdk.get().toInt()
             compilerOptions {
                 jvmTarget.set(JvmTarget.JVM_1_8)
             }
-            @OptIn(ExperimentalKotlinGradlePluginApi::class)
-            instrumentedTestVariant {
-                // This makes instrumented tests depend on commonTest source
-                sourceSetTree.set(KotlinSourceSetTree.test)
+            // Device tests (androidDeviceTest) are part of the test source set tree: they include commonTest sources.
+            withDeviceTestBuilder { sourceSetTreeName = "test" }.configure {
+                instrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
             }
         }
     }
@@ -34,38 +36,30 @@ kotlin {
             // See https://jakewharton.com/kotlins-jdk-release-compatibility-flag/ and https://youtrack.jetbrains.com/issue/KT-49746/
             freeCompilerArgs.add("-Xjdk-release=1.8")
         }
-        compilations["main"].dependencies {
-            implementation(project(":jni:jvm:all"))
-        }
     }
 
     applyDefaultHierarchyTemplate()
 
     sourceSets {
-        val commonMain by getting {
-            dependencies {
-                implementation(rootProject)
-            }
+        commonMain.dependencies {
+            implementation(project(":"))
         }
-        val commonTest by getting {
-            dependencies {
-                implementation(kotlin("test"))
-                implementation(libs.kotlinx.io.core)
-                implementation(libs.kotlinx.serialization.json)
-            }
+        commonTest.dependencies {
+            implementation(kotlin("test"))
+            implementation(libs.kotlinx.io.core)
+            implementation(libs.kotlinx.serialization.json)
+        }
+        jvmMain.dependencies {
+            implementation(project(":jni:jvm:all"))
         }
         if (includeAndroid) {
-            val androidMain by getting {
-                dependencies {
-                    implementation(project(":jni:android"))
-                }
+            androidMain.dependencies {
+                implementation(project(":jni:android"))
             }
-            val androidInstrumentedTest by getting {
-                dependencies {
-                    implementation(kotlin("test-junit"))
-                    implementation(libs.androidx.test.junit)
-                    implementation(libs.androidx.test.espresso)
-                }
+            getByName("androidDeviceTest").dependencies {
+                implementation(kotlin("test-junit"))
+                implementation(libs.androidx.test.junit)
+                implementation(libs.androidx.test.espresso)
             }
         }
     }
@@ -75,32 +69,6 @@ kotlin {
     iosX64()
     iosArm64()
     iosSimulatorArm64()
-}
-
-if (includeAndroid) {
-    extensions.configure<com.android.build.gradle.LibraryExtension>("android") {
-        namespace = "fr.acinq.secp256k1.tests"
-
-        defaultConfig {
-            compileSdk = libs.versions.android.compile.sdk.get().toInt()
-            minSdk = libs.versions.android.min.sdk.get().toInt()
-            testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
-        }
-
-        compileOptions {
-            sourceCompatibility = JavaVersion.VERSION_1_8
-            targetCompatibility = JavaVersion.VERSION_1_8
-        }
-
-        sourceSets["main"].manifest.srcFile("src/androidMain/AndroidManifest.xml")
-        sourceSets["androidTest"].assets.srcDir("src/commonTest/resources")
-
-        afterEvaluate {
-            tasks.withType<com.android.build.gradle.tasks.factory.AndroidUnitTest>().all {
-                enabled = false
-            }
-        }
-    }
 }
 
 val testResources = projectDir.resolve("src/commonTest/resources")
