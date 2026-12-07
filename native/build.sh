@@ -21,12 +21,6 @@ case $TARGET in
   "darwin")
     CMAKE_OPTS=-DCMAKE_OSX_ARCHITECTURES="x86_64;arm64"
     ;;
-  "ios")
-    CMAKE_OPTS="-G Xcode -DCMAKE_TOOLCHAIN_FILE=../ios.toolchain.cmake -DPLATFORM=OS64COMBINED"
-    ;;
-  "iosSimulator")
-    CMAKE_OPTS="-G Xcode -DCMAKE_TOOLCHAIN_FILE=../ios.toolchain.cmake -DPLATFORM=SIMULATOR64COMBINED"
-    ;;
   *)
     echo "Unknown TARGET=$TARGET"
     exit 1

@@ -1,43 +1,40 @@
 import org.gradle.internal.os.OperatingSystem
-import org.gradle.kotlin.dsl.register
 import org.jetbrains.kotlin.gradle.plugin.mpp.KotlinNativeTarget
-import org.jetbrains.dokka.Platform
 import org.jetbrains.kotlin.gradle.dsl.JvmTarget
-import java.util.*
+import org.jetbrains.kotlin.gradle.plugin.KotlinPlatformType
 
 plugins {
-    kotlin("multiplatform") version "2.3.10"
-    id("org.jetbrains.dokka") version "2.1.0"
+    alias(libs.plugins.kotlin.multiplatform)
+    alias(libs.plugins.kotlin.android) apply false
+    alias(libs.plugins.android.library) apply false
+    alias(libs.plugins.dokka)
     `maven-publish`
-}
-
-buildscript {
-    repositories {
-        google()
-        mavenCentral()
-    }
-
-    dependencies {
-        classpath("com.android.tools.build:gradle:8.13.2")
-    }
 }
 
 allprojects {
     group = "fr.acinq.secp256k1"
-    version = "0.25.0"
+    version = "0.26.0-SNAPSHOT"
 
     repositories {
         google()
         mavenCentral()
     }
-}
 
-val currentOs = OperatingSystem.current()
+    // JNI projects depend on the JVM artifact of this library with its published coordinates (secp256k1-kmp-jvm), which is also what
+    // they will reference once published (a project dependency would be published as secp256k1-kmp, which maven cannot use).
+    // In this build, these coordinates are resolved to the root project.
+    configurations.configureEach {
+        resolutionStrategy.dependencySubstitution {
+            substitute(module("fr.acinq.secp256k1:secp256k1-kmp-jvm")).using(variant(project(":")) {
+                // Without this, plain java projects may select a dokka variant of the root project.
+                attributes { attribute(KotlinPlatformType.attribute, KotlinPlatformType.jvm) }
+            })
+        }
+    }
+}
 
 kotlin {
     explicitApi()
-
-    val commonMain by sourceSets.getting
 
     jvm {
         compilerOptions {
@@ -52,59 +49,41 @@ kotlin {
         targetCompatibility = JavaVersion.VERSION_1_8
     }
 
+    // `target` is the suffix of the :native task that builds libsecp256k1 for this kotlin target.
     fun KotlinNativeTarget.secp256k1CInterop(target: String) {
         compilations["main"].cinterops {
             val libsecp256k1 by creating {
                 includeDirs.headerFilterOnly(project.file("native/secp256k1/include/"))
-                tasks[interopProcessingTaskName].dependsOn(":native:buildSecp256k1${target.replaceFirstChar { if (it.isLowerCase()) it.titlecase(Locale.getDefault()) else it.toString() }}")
+                tasks[interopProcessingTaskName].dependsOn(":native:buildSecp256k1$target")
             }
         }
     }
 
-    val nativeMain by sourceSets.creating
-
-    linuxX64 {
-        secp256k1CInterop("host")
-    }
-
-    linuxArm64 {
-        secp256k1CInterop("linuxArm64")
-    }
-
-    macosX64 {
-        secp256k1CInterop("host")
-    }
-
-    macosArm64 {
-        secp256k1CInterop("host")
-    }
-
-    iosX64 {
-        secp256k1CInterop("ios")
-    }
-
-    iosArm64 {
-        secp256k1CInterop("ios")
-    }
-
-    iosSimulatorArm64 {
-        secp256k1CInterop("ios")
-    }
-
-    sourceSets.all {
-        languageSettings.optIn("kotlin.RequiresOptIn")
-    }
+    linuxX64 { secp256k1CInterop("Host") }
+    linuxArm64 { secp256k1CInterop("LinuxArm64") }
+    macosX64 { secp256k1CInterop("Host") }
+    macosArm64 { secp256k1CInterop("Host") }
+    iosX64 { secp256k1CInterop("Ios") }
+    iosArm64 { secp256k1CInterop("Ios") }
+    iosSimulatorArm64 { secp256k1CInterop("Ios") }
 }
 
-// Disable cross compilation
+// Generates the JNI header for Secp256k1CFunctions.java in build/generated/jni.
+// Run it after changing native methods and copy the result to jni/c/headers/java, which is what native builds use.
+val generateHeaders by tasks.registering(JavaCompile::class) {
+    group = "build"
+    classpath = files()
+    source = fileTree("src/jvmMain/java")
+    destinationDirectory.set(layout.buildDirectory.dir("generated/jni-classes"))
+    options.headerOutputDirectory.set(layout.buildDirectory.dir("generated/jni"))
+}
+
+// Linux targets are only built on Linux, where we can build libsecp256k1 for them.
 allprojects {
     plugins.withId("org.jetbrains.kotlin.multiplatform") {
         afterEvaluate {
-            val currentOs = OperatingSystem.current()
             val targets = when {
-                currentOs.isLinux -> listOf()
-                currentOs.isMacOsX -> listOf("linuxX64", "linuxArm64")
-                currentOs.isWindows -> listOf("linuxX64", "linuxArm64")
+                OperatingSystem.current().isLinux -> listOf()
                 else -> listOf("linuxX64", "linuxArm64")
             }.mapNotNull { kotlin.targets.findByName(it) as? KotlinNativeTarget }
 
@@ -131,13 +110,14 @@ allprojects {
 }
 
 allprojects {
-    val javadocJar = tasks.register<Jar>("javadocJar") {
-        archiveClassifier.set("javadoc")
-        duplicatesStrategy = DuplicatesStrategy.EXCLUDE
-    }
-
     // Publication
     plugins.withId("maven-publish") {
+        // Maven Central requires a javadoc jar: it contains the dokka documentation for projects that apply dokka, and is empty otherwise.
+        val javadocJar = tasks.register<Jar>("javadocJar") {
+            archiveClassifier.set("javadoc")
+            duplicatesStrategy = DuplicatesStrategy.EXCLUDE
+        }
+
         publishing {
             publications.withType<MavenPublication>().configureEach {
                 version = project.version.toString()
@@ -171,7 +151,7 @@ allprojects {
         }
     }
 
-    if (project.name !in listOf("native", "tests")) {
+    pluginManager.withPlugin("org.jetbrains.dokka") {
         afterEvaluate {
             val dokkaOutputDir = layout.buildDirectory.dir("dokka")
 
@@ -197,21 +177,9 @@ allprojects {
                 delete(dokkaOutputDir)
             }
 
-            javadocJar {
+            tasks.named<Jar>("javadocJar") {
                 dependsOn(deleteDokkaOutputDir, tasks.dokkaGenerate)
                 from(dokkaOutputDir)
-            }
-        }
-    }
-}
-
-allprojects {
-    afterEvaluate {
-        tasks.withType<AbstractTestTask>() {
-            testLogging {
-                events("passed", "skipped", "failed", "standard_out", "standard_error")
-                showExceptions = true
-                showStackTraces = true
             }
         }
     }

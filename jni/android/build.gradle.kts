@@ -1,4 +1,3 @@
-import org.gradle.kotlin.dsl.register
 import org.jetbrains.kotlin.gradle.dsl.JvmTarget
 
 plugins {
@@ -17,15 +16,15 @@ kotlin {
 }
 
 dependencies {
-    api(project(":jni"))
+    api("${project.group}:secp256k1-kmp-jvm:${project.version}")
 }
 
 android {
     namespace = "fr.acinq.secp256k1.jni"
 
     defaultConfig {
-        compileSdk = 35
-        minSdk = 21
+        compileSdk = libs.versions.android.compile.sdk.get().toInt()
+        minSdk = libs.versions.android.min.sdk.get().toInt()
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
         consumerProguardFiles("consumer-rules.pro")
     }
@@ -37,28 +36,20 @@ android {
 
     externalNativeBuild {
         cmake {
-            version = "3.31.5"
+            version = libs.versions.android.cmake.get()
             path("src/main/CMakeLists.txt")
         }
     }
 
-    ndkVersion = "30.0.16248370"
-
-    afterEvaluate {
-        tasks.withType<com.android.build.gradle.tasks.factory.AndroidUnitTest>().all {
-            enabled = false
-        }
-    }
+    ndkVersion = libs.versions.android.ndk.get()
 
     publishing {
         singleVariant("release")
     }
 }
 
-afterEvaluate {
-    tasks.filter { it.name.startsWith("configureCMake") }.forEach {
-        it.dependsOn(":native:buildSecp256k1Android")
-    }
+tasks.matching { it.name.startsWith("configureCMake") }.configureEach {
+    dependsOn(":native:buildSecp256k1Android")
 }
 
 afterEvaluate {

@@ -194,7 +194,7 @@ public object Secp256k1JniJvmLoader {
        val embeddedLibraryPath = "/$packagePath/native/${OSInfo.nativeSuffix}"
        val hasNativeLib = Secp256k1JniJvmLoader::class.java.getResource("$embeddedLibraryPath/$libraryName") != null
        if (!hasNativeLib) {
-           error("No native library found: at $embeddedLibraryPath/$libraryName")
+           error("No native library found at $embeddedLibraryPath/$libraryName. Did you add the secp256k1-kmp-jni-jvm dependency?")
        }
 
        // Try extracting the library from jar

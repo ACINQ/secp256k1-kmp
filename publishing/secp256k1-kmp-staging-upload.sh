@@ -35,10 +35,8 @@ for i in 	secp256k1-kmp \
 		secp256k1-kmp-iossimulatorarm64 \
 		secp256k1-kmp-iosx64 \
 		secp256k1-kmp-jni-android \
-		secp256k1-kmp-jni-common \
 		secp256k1-kmp-jni-jvm \
 		secp256k1-kmp-jni-jvm-darwin \
-		secp256k1-kmp-jni-jvm-extract \
 		secp256k1-kmp-jni-jvm-linux \
 		secp256k1-kmp-jni-jvm-mingw \
 		secp256k1-kmp-jvm \

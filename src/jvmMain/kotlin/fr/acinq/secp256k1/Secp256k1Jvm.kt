@@ -16,12 +16,15 @@
 
 package fr.acinq.secp256k1
 
-import java.util.*
+import fr.acinq.secp256k1.jni.Secp256k1JniJvmLoader
 
-
-private fun tryLoad(platform: String): Secp256k1? {
+/**
+ * On Android, the native library is shipped and loaded by the secp256k1-kmp-jni-android artifact, which we cannot depend on.
+ * On other JVM platforms, the native library is embedded in the secp256k1-kmp-jni-jvm-<os> artifacts and extracted by [Secp256k1JniJvmLoader].
+ */
+private fun tryLoadAndroid(): Secp256k1? {
     return try {
-        val cls = Class.forName("fr.acinq.secp256k1.jni.Secp256k1Jni${platform.replaceFirstChar { if (it.isLowerCase()) it.titlecase(Locale.ROOT) else it.toString() }}Loader")
+        val cls = Class.forName("fr.acinq.secp256k1.jni.Secp256k1JniAndroidLoader")
         val load = cls.getMethod("load")
         load.invoke(null) as Secp256k1
     } catch (ex: ClassNotFoundException) {
@@ -29,7 +32,4 @@ private fun tryLoad(platform: String): Secp256k1? {
     }
 }
 
-internal actual fun getSecpk256k1(): Secp256k1 =
-    tryLoad("android")
-        ?: tryLoad("jvm")
-        ?: error("Could not load native Secp256k1 JNI library. Did you add the JNI dependency?")
+internal actual fun getSecpk256k1(): Secp256k1 = tryLoadAndroid() ?: Secp256k1JniJvmLoader.load()
