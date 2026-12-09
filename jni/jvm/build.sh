@@ -12,10 +12,13 @@ case $TARGET in
   "mingw")
     OUTFILE=secp256k1-jni.dll
     CC=x86_64-w64-mingw32-gcc
+    # Pin to the baseline ISA, see native/build.sh.
+    CC_OPTS="-march=x86-64"
     ;;
   "linux")
     OUTFILE=libsecp256k1-jni.so
-    CC_OPTS="-fPIC"
+    # Pin to the baseline ISA, see native/build.sh.
+    CC_OPTS="-fPIC -march=x86-64"
     ;;
   "linuxArm64")
     CC=aarch64-linux-gnu-gcc

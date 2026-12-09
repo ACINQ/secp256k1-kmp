@@ -103,6 +103,10 @@ jobs:
         if: matrix.os == 'ubuntu-latest'
         shell: bash
         run: ./gradlew linuxX64Test
+      - name: Check x86-64 baseline ISA
+        if: matrix.os == 'ubuntu-latest'
+        shell: bash
+        run: bash native/check-x86-64-baseline.sh native/build/linux/libsecp256k1.a jni/jvm/build/linux/libsecp256k1-jni.so
       - name: Check iOS
         if: matrix.os == 'macOS-latest'
         shell: bash

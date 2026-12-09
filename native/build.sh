@@ -8,12 +8,16 @@ cd "$(dirname "$0")"
 
 cd secp256k1
 
+# x86_64 builds are pinned to the baseline ISA: compiler defaults vary between build machines (newer
+# distributions may default to x86-64-v3) and would produce binaries that crash on older CPUs (SIGILL).
+X86_64_BASELINE="-DCMAKE_C_FLAGS=-march=x86-64"
+
 case $TARGET in
   "mingw")
-    CMAKE_OPTS="-DCMAKE_POSITION_INDEPENDENT_CODE=ON -DCMAKE_TOOLCHAIN_FILE=cmake/x86_64-w64-mingw32.toolchain.cmake"
+    CMAKE_OPTS="-DCMAKE_POSITION_INDEPENDENT_CODE=ON -DCMAKE_TOOLCHAIN_FILE=cmake/x86_64-w64-mingw32.toolchain.cmake $X86_64_BASELINE"
     ;;
   "linux")
-    CMAKE_OPTS="-DCMAKE_POSITION_INDEPENDENT_CODE=ON"
+    CMAKE_OPTS="-DCMAKE_POSITION_INDEPENDENT_CODE=ON $X86_64_BASELINE"
     ;;
   "linuxArm64")
     CMAKE_OPTS="-DCMAKE_POSITION_INDEPENDENT_CODE=ON -DCMAKE_TOOLCHAIN_FILE=../toolchain-aarch64.cmake"
