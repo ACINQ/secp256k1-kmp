@@ -13,7 +13,7 @@ plugins {
 
 allprojects {
     group = "fr.acinq.secp256k1"
-    version = "0.26.0"
+    version = "0.27.0-SNAPSHOT"
 
     repositories {
         google()
