@@ -1,7 +1,7 @@
 [versions]
 kotlin = "2.3.10"
-dokka = "2.1.0"
-android-gradle-plugin = "8.13.2"
+dokka = "2.3.0"
+android-gradle-plugin = "9.5.3"
 # Android SDK/NDK versions. The CI (.github/workflows/build.yml) reads android-ndk from this file, but its cmake version must be kept in sync with android-cmake.
 android-compile-sdk = "35"
 android-min-sdk = "21"
@@ -16,6 +16,6 @@ androidx-test-espresso = { module = "androidx.test.espresso:espresso-core", vers
 
 [plugins]
 kotlin-multiplatform = { id = "org.jetbrains.kotlin.multiplatform", version.ref = "kotlin" }
-kotlin-android = { id = "org.jetbrains.kotlin.android", version.ref = "kotlin" }
 dokka = { id = "org.jetbrains.dokka", version.ref = "dokka" }
 android-library = { id = "com.android.library", version.ref = "android-gradle-plugin" }
+android-kotlin-multiplatform-library = { id = "com.android.kotlin.multiplatform.library", version.ref = "android-gradle-plugin" }

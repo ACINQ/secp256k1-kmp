@@ -5,8 +5,8 @@ import org.jetbrains.kotlin.gradle.plugin.KotlinPlatformType
 
 plugins {
     alias(libs.plugins.kotlin.multiplatform)
-    alias(libs.plugins.kotlin.android) apply false
     alias(libs.plugins.android.library) apply false
+    alias(libs.plugins.android.kotlin.multiplatform.library) apply false
     alias(libs.plugins.dokka)
     `maven-publish`
 }
@@ -51,11 +51,9 @@ kotlin {
 
     // `target` is the suffix of the :native task that builds libsecp256k1 for this kotlin target.
     fun KotlinNativeTarget.secp256k1CInterop(target: String) {
-        compilations["main"].cinterops {
-            val libsecp256k1 by creating {
-                includeDirs.headerFilterOnly(project.file("native/secp256k1/include/"))
-                tasks[interopProcessingTaskName].dependsOn(":native:buildSecp256k1$target")
-            }
+        compilations["main"].cinterops.create("libsecp256k1") {
+            includeDirs.headerFilterOnly(project.file("native/secp256k1/include/"))
+            tasks[interopProcessingTaskName].dependsOn(":native:buildSecp256k1$target")
         }
     }
 
@@ -70,7 +68,7 @@ kotlin {
 
 // Generates the JNI header for Secp256k1CFunctions.java in build/generated/jni.
 // Run it after changing native methods and copy the result to jni/c/headers/java, which is what native builds use.
-val generateHeaders by tasks.registering(JavaCompile::class) {
+tasks.register<JavaCompile>("generateHeaders") {
     group = "build"
     classpath = files()
     source = fileTree("src/jvmMain/java")
@@ -173,7 +171,7 @@ allprojects {
                 }
             }
 
-            val deleteDokkaOutputDir by tasks.register<Delete>("deleteDokkaOutputDirectory") {
+            val deleteDokkaOutputDir = tasks.register<Delete>("deleteDokkaOutputDirectory") {
                 delete(dokkaOutputDir)
             }
 
